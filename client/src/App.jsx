@@ -13,6 +13,7 @@ export default function App() {
   const [resources, setResources] = useState([]);
   const [meta, setMeta] = useState({ page: 1, pages: 0, total: 0 });
   const [summary, setSummary] = useState(null);
+  const [summaryError, setSummaryError] = useState('');
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [searchTerm, setSearchTerm] = useState('');
   const [page, setPage] = useState(1);
@@ -36,28 +37,35 @@ export default function App() {
     setLoading(true);
     setError('');
 
-    Promise.all([
-      resourcesApi.list({
-        search: searchTerm,
-        provider: filters.provider,
-        status: filters.status,
-        page,
-        limit: PAGE_SIZE,
-        sort: '-createdAt',
-      }),
-      resourcesApi.summary(),
-    ])
-      .then(([listResponse, summaryResponse]) => {
+    resourcesApi.list({
+      search: searchTerm,
+      provider: filters.provider,
+      status: filters.status,
+      page,
+      limit: PAGE_SIZE,
+      sort: '-createdAt',
+    })
+      .then((listResponse) => {
         if (cancelled) return;
         setResources(listResponse.data);
         setMeta(listResponse.meta);
-        setSummary(summaryResponse.data);
+        setPage((current) => Math.max(1, Math.min(current, listResponse.meta.pages || 1)));
       })
       .catch((requestError) => {
         if (!cancelled) setError(requestError.message);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
+      });
+
+    resourcesApi.summary()
+      .then((summaryResponse) => {
+        if (cancelled) return;
+        setSummary(summaryResponse.data);
+        setSummaryError('');
+      })
+      .catch((requestError) => {
+        if (!cancelled) setSummaryError(requestError.message);
       });
 
     return () => {
@@ -109,7 +117,7 @@ export default function App() {
 
       <main>
         {notice && (
-          <div className={`notice notice-${notice.type}`} role="status">
+          <div className={`notice notice-${notice.type}`} role={notice.type === 'error' ? 'alert' : 'status'}>
             <span>{notice.message}</span>
             <button type="button" className="notice-close" onClick={() => setNotice(null)}>
               ✕
@@ -118,6 +126,7 @@ export default function App() {
         )}
 
         <SummaryCards summary={summary} />
+        {summaryError && <p className="notice notice-error" role="alert">{summaryError}</p>}
 
         {formState.open && (
           <ResourceForm

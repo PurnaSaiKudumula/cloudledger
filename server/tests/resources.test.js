@@ -59,6 +59,24 @@ describe('create resource', () => {
     expect(response.status).toBe(400);
     expect(response.body.errors[0].field).toBe('unexpected');
   });
+
+  it('uses the same JSON shape for every resource operation', async () => {
+    const created = await create(sample({ name: 'Response Shape Check' }));
+    const id = created.body.data._id;
+    expect(created.body.data).not.toHaveProperty('__v');
+
+    const listed = await request(app).get('/api/resources?search=Response%20Shape%20Check');
+    expect(listed.body.data[0]).not.toHaveProperty('__v');
+
+    const found = await request(app).get(`/api/resources/${id}`);
+    expect(found.body.data).not.toHaveProperty('__v');
+
+    const updated = await request(app).put(`/api/resources/${id}`).send({ status: 'planned' });
+    expect(updated.body.data).not.toHaveProperty('__v');
+
+    const deleted = await request(app).delete(`/api/resources/${id}`);
+    expect(deleted.body.data).not.toHaveProperty('__v');
+  });
 });
 
 describe('read resources', () => {
@@ -78,6 +96,21 @@ describe('read resources', () => {
     const byProvider = await request(app).get('/api/resources?provider=Azure&status=idle');
     expect(byProvider.body.data).toHaveLength(1);
     expect(byProvider.body.data[0].status).toBe('idle');
+  });
+
+  it.each([
+    ['provider=Oracle', 'provider'],
+    ['status=unknown', 'status'],
+    ['page=2junk', 'page'],
+    ['page=0', 'page'],
+    ['limit=1.5', 'limit'],
+    ['limit=Infinity', 'limit'],
+  ])('rejects invalid query value %s with a field error', async (query, field) => {
+    const response = await request(app).get(`/api/resources?${query}`);
+    expect(response.status).toBe(400);
+    expect(response.body.errors).toEqual(
+      expect.arrayContaining([expect.objectContaining({ field })]),
+    );
   });
 
   it('gets one resource and handles invalid or missing ids', async () => {
@@ -117,6 +150,25 @@ describe('update and delete', () => {
 
     const missing = await request(app).get(`/api/resources/${resource._id}`);
     expect(missing.status).toBe(404);
+  });
+});
+
+describe('request body errors', () => {
+  it('returns 400 for malformed JSON', async () => {
+    const response = await request(app)
+      .post('/api/resources')
+      .set('Content-Type', 'application/json')
+      .send('{"name":');
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe('Malformed JSON body');
+  });
+
+  it('returns 413 for a request body over the JSON size limit', async () => {
+    const response = await request(app)
+      .post('/api/resources')
+      .send({ oversized: 'x'.repeat(110 * 1024) });
+    expect(response.status).toBe(413);
+    expect(response.body.message).toBe('Request body is too large');
   });
 });
 

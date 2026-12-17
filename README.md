@@ -171,7 +171,7 @@ The required AI tool is the **Code0 VS Code extension** (`frigga.code0`, install
 | 2 | Mongoose model and validation rules | Drafted the schema, enums and shared validation helpers | Re-read the generated schema against the API contract, tested invalid payloads with Supertest | Model enforces required fields, enums and numeric cost; field-level errors returned |
 | 3 | Express controller and error middleware | Suggested route layout, `asyncHandler` and central error translation | Ran the integration tests for CastError, ValidationError, 404 and malformed JSON | All API error cases return consistent JSON with correct status codes |
 | 4 | React form and API integration | Generated the form state, inline errors and fetch wrapper | Manually submitted valid/invalid forms, confirmed server validation details are displayed | Form shows immediate feedback and survives API validation errors |
-| 5 | Debugging and test expansion | Used the built-in `test-writer` and `bug-hunter` agents to find edge cases | Ran `npm test`, reviewed failing cases, fixed pagination/sort and empty-summary behaviour | 13 API tests and 3 client unit tests pass |
+| 5 | Debugging and test expansion | Used the built-in `test-writer` and `bug-hunter` agents to find edge cases | Ran `npm test`, reviewed failing cases, fixed query validation, response shape, pagination and summary handling | 22 API tests and 3 client unit tests pass |
 
 The exact prompts, verification steps and a fill-in outcome column are in [`docs/CODE0_USAGE.md`](docs/CODE0_USAGE.md). Run those prompts in VS Code with Code0 and confirm the recorded outcome matches your session before submitting.
 

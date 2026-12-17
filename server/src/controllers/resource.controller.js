@@ -1,12 +1,16 @@
 import { AppError } from '../utils/appError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
-import { Resource } from '../models/resource.model.js';
+import { PROVIDERS, Resource, STATUSES } from '../models/resource.model.js';
 
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-const parsePositiveInt = (value, fallback, max) => {
-  const parsed = Number.parseInt(value, 10);
-  if (!Number.isFinite(parsed) || parsed < 1) return fallback;
+const parsePositiveInt = (value, field, fallback, max, errors) => {
+  if (value === undefined) return fallback;
+  const parsed = typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : NaN;
+  if (!Number.isSafeInteger(parsed) || parsed < 1) {
+    errors.push({ field, message: `${field} must be a positive integer` });
+    return fallback;
+  }
   return Math.min(parsed, max);
 };
 
@@ -14,8 +18,20 @@ const SORT_FIELDS = ['name', 'monthlyCost', 'createdAt', 'provider'];
 
 export const listResources = asyncHandler(async (req, res) => {
   const { search, provider, status } = req.query;
-  const page = parsePositiveInt(req.query.page, 1, 100000);
-  const limit = parsePositiveInt(req.query.limit, 10, 100);
+  const errors = [];
+  const page = parsePositiveInt(req.query.page, 'page', 1, 100000, errors);
+  const limit = parsePositiveInt(req.query.limit, 'limit', 10, 100, errors);
+
+  for (const [field, value, allowed] of [
+    ['provider', provider, PROVIDERS],
+    ['status', status, STATUSES],
+  ]) {
+    if (value === undefined || (typeof value === 'string' && !value.trim())) continue;
+    if (typeof value !== 'string' || !allowed.includes(value.trim())) {
+      errors.push({ field, message: `${field} must be one of: ${allowed.join(', ')}` });
+    }
+  }
+  if (errors.length) throw new AppError(400, 'Invalid query parameters', errors);
 
   const filter = {};
   if (typeof search === 'string' && search.trim()) {
@@ -34,8 +50,7 @@ export const listResources = asyncHandler(async (req, res) => {
     Resource.find(filter)
       .sort(sort)
       .skip((page - 1) * limit)
-      .limit(limit)
-      .lean(),
+      .limit(limit),
     Resource.countDocuments(filter),
   ]);
 
@@ -47,7 +62,7 @@ export const listResources = asyncHandler(async (req, res) => {
 });
 
 export const getResource = asyncHandler(async (req, res) => {
-  const resource = await Resource.findById(req.params.id).lean();
+  const resource = await Resource.findById(req.params.id);
   if (!resource) throw new AppError(404, 'Resource not found');
   res.json({ success: true, data: resource });
 });
@@ -61,13 +76,13 @@ export const updateResource = asyncHandler(async (req, res) => {
   const resource = await Resource.findByIdAndUpdate(req.params.id, req.body, {
     returnDocument: 'after',
     runValidators: true,
-  }).lean();
+  });
   if (!resource) throw new AppError(404, 'Resource not found');
   res.json({ success: true, data: resource });
 });
 
 export const deleteResource = asyncHandler(async (req, res) => {
-  const resource = await Resource.findByIdAndDelete(req.params.id).lean();
+  const resource = await Resource.findByIdAndDelete(req.params.id);
   if (!resource) throw new AppError(404, 'Resource not found');
   res.json({ success: true, data: resource });
 });

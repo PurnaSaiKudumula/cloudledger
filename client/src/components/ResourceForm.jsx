@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { PROVIDERS, STATUSES, validateForm } from '../utils/formValidation.js';
 
@@ -17,6 +17,7 @@ export default function ResourceForm({ initial, onSave, onCancel }) {
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
 
   useEffect(() => {
     setValues(initial ? { ...EMPTY, ...initial } : EMPTY);
@@ -32,12 +33,14 @@ export default function ResourceForm({ initial, onSave, onCancel }) {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (submittingRef.current) return;
     const validationErrors = validateForm(values);
     if (Object.keys(validationErrors).length) {
       setErrors(validationErrors);
       return;
     }
 
+    submittingRef.current = true;
     setSubmitting(true);
     setServerError('');
     try {
@@ -61,6 +64,7 @@ export default function ResourceForm({ initial, onSave, onCancel }) {
         setServerError(error.message);
       }
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
