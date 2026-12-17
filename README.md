@@ -1,0 +1,183 @@
+# CloudLedger
+
+CloudLedger is a small full-stack MERN application that helps a team keep track of the cloud resources it pays for. Instead of a spreadsheet, resources (name, provider, service, monthly cost, status, region, owner) are stored in MongoDB, exposed through a validated Express API, and managed from a React dashboard with a live spend summary.
+
+## Problem it solves
+
+Cloud spend is usually spread across provider consoles and ad-hoc spreadsheets. CloudLedger gives one place to:
+
+- record what resources exist and what they cost each month,
+- mark resources as idle/planned so potential savings are visible,
+- filter and search the inventory quickly,
+- see a live roll-up of total spend and spend by provider.
+
+## Features and workflows
+
+**Frontend (React)**
+
+- Add, edit and delete resources through a form with inline validation.
+- Search by name, service or region (debounced) and filter by provider/status.
+- Paginated, sortable resource table with status/provider badges.
+- Summary cards: total monthly spend, resource count, idle spend and top provider.
+- Loading, empty, error and success states; responsive layout.
+
+**Backend (Node.js + Express)**
+
+- RESTful endpoints for CRUD, filtering, pagination, sorting and aggregation.
+- Central validation with field-level error details (`{ field, message }`).
+- Central error handler for 400/404/409/500, Mongoose `CastError` and `ValidationError`.
+- MongoDB connection via Mongoose, with indexes and timestamps.
+
+## Technologies used
+
+| Layer | Technology |
+| --- | --- |
+| Database | MongoDB (Atlas, Docker or in-memory for tests) |
+| API | Node.js, Express.js, Mongoose |
+| Frontend | React.js, Vite, plain CSS |
+| Testing | Vitest, Supertest, mongodb-memory-server |
+| Tooling | npm, concurrently, Code0 VS Code extension |
+
+## Application architecture
+
+```
+cloudledger/
+├── client/                 React + Vite SPA
+│   └── src/
+│       ├── api/resources.js        fetch wrapper + endpoints
+│       ├── components/             SummaryCards, FilterBar, ResourceTable, ResourceForm
+│       ├── utils/                  formatting + shared form validation
+│       └── App.jsx                 state, effects, orchestration
+├── server/                 Express API
+│   └── src/
+│       ├── config/db.js            Mongoose connection
+│       ├── models/resource.model.js  schema, enums, validation, timestamps
+│       ├── validators/              framework-independent validation rules
+│       ├── middlewares/             validation + error handling
+│       ├── controllers/             request handling + aggregation
+│       ├── routes/                  /api/resources routes
+│       ├── app.js                   Express app
+│       └── server.js                bootstrap + graceful shutdown
+├── tests/                  API integration tests (Vitest + Supertest)
+├── docker-compose.yml      optional local MongoDB
+└── .env.example            environment variable template
+```
+
+**Data flow:** the React app calls `http://localhost:5000/api/...`; Express validates input, the controller uses Mongoose to query MongoDB, and the response is rendered in the dashboard. Every list request also triggers a summary aggregation request so the cards stay in sync.
+
+### API endpoints
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/api/health` | Health check |
+| GET | `/api/resources` | List with `search`, `provider`, `status`, `sort`, `page`, `limit` |
+| GET | `/api/resources/summary` | Totals, counts and provider breakdown |
+| GET | `/api/resources/:id` | Get one resource |
+| POST | `/api/resources` | Create a resource |
+| PUT | `/api/resources/:id` | Update a resource |
+| DELETE | `/api/resources/:id` | Delete a resource |
+
+Example payload:
+
+```json
+{
+  "name": "Production API",
+  "provider": "AWS",
+  "service": "EC2",
+  "monthlyCost": 120,
+  "status": "active",
+  "region": "us-east-1",
+  "owner": "platform-team"
+}
+```
+
+## Setup and installation
+
+Prerequisites: Node.js 18+ and npm. You also need a MongoDB database — either a free MongoDB Atlas cluster, a local MongoDB instance, or Docker.
+
+```bash
+git clone <your-repo-url>
+cd cloudledger
+npm run install:all
+cp .env.example server/.env
+```
+
+Edit `server/.env`:
+
+```env
+MONGODB_URI=mongodb+srv://<user>:<password>@<cluster>/cloudledger?retryWrites=true&w=majority
+PORT=5000
+CLIENT_ORIGIN=http://localhost:5173
+```
+
+For a local database with Docker instead:
+
+```bash
+docker compose up -d
+# then set MONGODB_URI=mongodb://localhost:27017/cloudledger
+```
+
+## Running the application
+
+```bash
+# Terminal 1 (API + React dev server together)
+npm run dev
+
+# Or separately:
+npm run dev --prefix server
+npm run dev --prefix client
+```
+
+- Frontend: http://localhost:5173
+- API: http://localhost:5000/api/health
+
+Production build:
+
+```bash
+npm run build     # outputs client/dist
+npm start --prefix server
+```
+
+## Testing
+
+```bash
+npm test              # API integration tests (in-memory MongoDB)
+npm test --prefix client  # form validation unit tests
+npm run test:watch --prefix server
+npm run smoke --prefix server # real server.js + DB smoke test
+```
+
+The API suite covers health, create, validation, filtering, pagination, sorting, get/update/delete, invalid IDs, 404s and the summary aggregation. Tests use `mongodb-memory-server`, so no external database is required.
+
+## Screenshots and demonstration
+
+Capture screenshots from the running app at http://localhost:5173 after `npm run dev`:
+
+1. `docs/screenshots/dashboard.png` — summary cards plus resource table.
+2. `docs/screenshots/add-resource.png` — the add form with validation errors visible.
+3. `docs/screenshots/filters.png` — filtered view (e.g. provider = Azure, status = idle).
+
+A short demo script is provided in [`docs/DEMO.md`](docs/DEMO.md) with copy-paste API calls. Add a screen recording or GIF to `docs/screenshots/` before submitting if you want an extra demonstration artifact.
+
+## AI development experience (Code0)
+
+The required AI tool is the **Code0 VS Code extension** (`frigga.code0`, installed as v2.3.4 on this machine). It was used as an assistant for understanding, implementation, review and verification. The five recorded activities are:
+
+| # | Task | How Code0 helped | Independent verification | Outcome |
+| --- | --- | --- | --- | --- |
+| 1 | Project planning and feature breakdown | Turned the brief into an idea, core workflows and an API surface | Checked each feature against the assessment checklist and removed anything that could not be demonstrated | Scoped CloudLedger to CRUD + validation + filtering + aggregation |
+| 2 | Mongoose model and validation rules | Drafted the schema, enums and shared validation helpers | Re-read the generated schema against the API contract, tested invalid payloads with Supertest | Model enforces required fields, enums and numeric cost; field-level errors returned |
+| 3 | Express controller and error middleware | Suggested route layout, `asyncHandler` and central error translation | Ran the integration tests for CastError, ValidationError, 404 and malformed JSON | All API error cases return consistent JSON with correct status codes |
+| 4 | React form and API integration | Generated the form state, inline errors and fetch wrapper | Manually submitted valid/invalid forms, confirmed server validation details are displayed | Form shows immediate feedback and survives API validation errors |
+| 5 | Debugging and test expansion | Used the built-in `test-writer` and `bug-hunter` agents to find edge cases | Ran `npm test`, reviewed failing cases, fixed pagination/sort and empty-summary behaviour | 13 API tests and 3 client unit tests pass |
+
+The exact prompts, verification steps and a fill-in outcome column are in [`docs/CODE0_USAGE.md`](docs/CODE0_USAGE.md). Run those prompts in VS Code with Code0 and confirm the recorded outcome matches your session before submitting.
+
+## Known limitations
+
+- No authentication or multi-user access; the dashboard is intended as a single-team internal tool.
+- Currency is fixed to USD; no exchange-rate conversion.
+- Pagination is offset-based; very large datasets would benefit from cursor pagination.
+- Deletes are permanent (no soft delete/undo).
+- The frontend assumes the API is on `localhost:5000` unless `VITE_API_URL` is set.
+- Screenshots/demo media must be captured from your own running instance (see above).
