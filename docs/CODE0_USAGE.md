@@ -20,7 +20,7 @@ Open the `cloudledger` folder in VS Code, open the Code0 chat, and run the promp
 - The idea is small enough to finish; remove anything that cannot be demonstrated.
 - The chosen data model can support the summary/aggregation view.
 
-**Your verified outcome:** ______________________________________________
+**Your verified outcome:** After Copilot CLI sign-in, Code0 explained the project architecture, API endpoints, React components, validation flow and MongoDB usage. I compared that explanation with `README.md` and the source, confirmed the create/filter/edit/delete plus summary workflow can be demoed in under two minutes, and kept the scope unchanged.
 
 ---
 
@@ -39,7 +39,7 @@ Open the `cloudledger` folder in VS Code, open the Code0 chat, and run the promp
 - Unknown fields are rejected; empty update bodies are rejected.
 - Mongoose `minlength`/`min` mirror the custom validator so DB writes cannot bypass rules.
 
-**Your verified outcome:** ______________________________________________
+**Your verified outcome:** Code0's review found that `provider`/`status` query filters and `page`/`limit` were not strictly validated, and that enum definitions were duplicated. I confirmed the enums match across the model, validator and React form, then applied strict query validation that returns field-level 400 errors. New tests verify invalid filters and malformed pagination values are rejected.
 
 ---
 
@@ -58,7 +58,7 @@ Open the `cloudledger` folder in VS Code, open the Code0 chat, and run the promp
 - Malformed JSON returns 400 rather than crashing the process.
 - Aggregation returns zeros and an empty `byProvider` array when the collection is empty.
 
-**Your verified outcome:** ______________________________________________
+**Your verified outcome:** Code0 identified an inconsistent API response shape: `.lean()` bypassed the model's `toJSON` transform and exposed `__v` on list/get/update/delete responses. I removed `.lean()` so one transform applies to every CRUD response, added 413 translation for oversized bodies, and verified that all responses omit `__v`, malformed JSON returns 400, invalid Object IDs return 400, and unknown IDs return 404.
 
 ---
 
@@ -77,7 +77,7 @@ Open the `cloudledger` folder in VS Code, open the Code0 chat, and run the promp
 - Server validation details appear next to the correct inputs.
 - Debounced search resets to page 1 and does not cause stale responses (the effect uses a `cancelled` flag).
 
-**Your verified outcome:** ______________________________________________
+**Your verified outcome:** Code0 found that a failed `/summary` request hid the whole table, deleting the last row on a later page left an invalid page number, rapid submits could create duplicates, and error notices used `role="status"`. I reviewed the diff and ran the app: the list now loads independently of the summary, pagination clamps to the last valid page, submissions are guarded with a ref, and error notices use `role="alert"`. The three screenshots confirm create, validation and filter views.
 
 ---
 
@@ -100,7 +100,9 @@ Open the `cloudledger` folder in VS Code, open the Code0 chat, and run the promp
 - Confirm tests do not depend on a running MongoDB Atlas instance.
 - Check the client validation unit tests separately with `npm test --prefix client`.
 
-**Your verified outcome:** ______________________________________________
+**Your verified outcome:** Code0 reviewed the code, proposed a scoped fix plan and expanded the API suite to 22 tests including malformed JSON and oversized-body cases. I read the assertions, ran `npm test` (22/22), `npm test --prefix client` (3/3) and `npm run smoke --prefix server` (passed), inspected `git diff`, and captured the three screenshots. No test was weakened to hide a failure.
+
+The eight approved fixes applied from this review were: strict provider/status validation; strict page/limit validation; consistent CRUD response shape without `__v`; 413 handling; independent list/summary loading; page clamping after delete; duplicate-submit guard; and `role="alert"` for error notices. Authentication, cost rules, indexes, static serving and the health endpoint were deliberately left unchanged.
 
 ---
 

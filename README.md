@@ -153,13 +153,13 @@ The API suite covers health, create, validation, filtering, pagination, sorting,
 
 ## Screenshots and demonstration
 
-Capture screenshots from the running app at http://localhost:5173 after `npm run dev`:
+Screenshots captured from the running app:
 
-1. `docs/screenshots/dashboard.png` — summary cards plus resource table.
-2. `docs/screenshots/add-resource.png` — the add form with validation errors visible.
-3. `docs/screenshots/filters.png` — filtered view (e.g. provider = Azure, status = idle).
+1. [`docs/screenshots/dashboard.png`](docs/screenshots/dashboard.png) — summary cards plus resource table.
+2. [`docs/screenshots/add-resource.png`](docs/screenshots/add-resource.png) — the add form with validation errors visible.
+3. [`docs/screenshots/filters.png`](docs/screenshots/filters.png) — filtered view (provider = Azure, status = idle, search = staging).
 
-A short demo script is provided in [`docs/DEMO.md`](docs/DEMO.md) with copy-paste API calls. Add a screen recording or GIF to `docs/screenshots/` before submitting if you want an extra demonstration artifact.
+A short demo script is provided in [`docs/DEMO.md`](docs/DEMO.md) with copy-paste API calls. A screen recording or GIF can be added to `docs/screenshots/` as an extra demonstration artifact.
 
 ## AI development experience (Code0)
 
