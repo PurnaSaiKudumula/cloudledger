@@ -128,6 +128,8 @@ npm run dev --prefix server
 npm run dev --prefix client
 ```
 
+`npm run dev` works with **zero configuration**: if `server/.env` has no `MONGODB_URI`, it starts a temporary in-memory MongoDB so you can demo the app immediately. Data is not persisted in this mode. The first run downloads a MongoDB binary (cached afterwards), so allow a minute before the API responds. To use a real database, set `MONGODB_URI` in `server/.env` (or run `npm run dev:real --prefix server`).
+
 - Frontend: http://localhost:5173
 - API: http://localhost:5000/api/health
 

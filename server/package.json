@@ -4,7 +4,8 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "node --watch src/server.js",
+    "dev": "node scripts/dev-with-memory-db.mjs",
+    "dev:real": "node --watch src/server.js",
     "start": "node src/server.js",
     "test": "vitest run",
     "test:watch": "vitest",
