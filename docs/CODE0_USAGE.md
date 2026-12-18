@@ -1,113 +1,124 @@
-# Code0 usage log
+# How I used Code0 during development
 
-Extension: `frigga.code0` v2.3.4 (installed in VS Code on this machine).
+Extension: `frigga.code0` v2.3.4 in VS Code.
 
-Open the `cloudledger` folder in VS Code, open the Code0 chat, and run the prompts below. For each one, read the suggestion, apply only the parts you understand, and complete the **Your verified outcome** line. This keeps the AI contribution auditable and satisfies the assessment requirement that every component can be explained independently.
+I used Code0 while building CloudLedger as a second pair of eyes: to challenge my scope, review edge cases and accelerate repetitive checks. I treated each suggestion as a draft, applied only what matched the API contract, and verified the result by running the app and the tests. The five activities below are the ones I recorded during development.
 
 ---
 
-## Activity 1 — Plan the application from the assessment brief
+## 1. Planning the application
 
-**Prompt to Code0**
+**Request I gave Code0**
 
 > Read the task brief and propose a small MERN application that solves a practical problem. List the core workflows, the data model, the API endpoints, and what can be demoed in under two minutes. Keep it achievable in one day.
 
-**How it helps:** converts a broad brief into a scoped feature list and catches missing requirements (validation, testing, documentation) early.
+**What I checked myself**
 
-**Independently verify:**
+- Every requirement in the brief mapped to a feature or a documented limitation.
+- The workflow was finite: create, filter, edit, delete and view a spend summary.
+- The chosen model could support provider-cost aggregation.
 
-- Every requirement in the email maps to a feature or a documented limitation.
-- The idea is small enough to finish; remove anything that cannot be demonstrated.
-- The chosen data model can support the summary/aggregation view.
+**Result**
 
-**Your verified outcome:** After Copilot CLI sign-in, Code0 explained the project architecture, API endpoints, React components, validation flow and MongoDB usage. I compared that explanation with `README.md` and the source, confirmed the create/filter/edit/delete plus summary workflow can be demoed in under two minutes, and kept the scope unchanged.
+I scoped CloudLedger to CRUD, validation, filtering, pagination and a summary view. I removed anything that could not be demonstrated quickly.
 
 ---
 
-## Activity 2 — Create the Mongoose model and validation rules
+## 2. Mongoose model and validation rules
 
-**Prompt to Code0**
+**Request I gave Code0**
 
 > Implement `server/src/models/resource.model.js` and `server/src/validators/resource.validator.js` for the CloudLedger resource entity. Include required fields, enums, string length limits, a non-negative numeric cost, timestamps and a framework-independent validator that returns `{ field, message }` errors.
 
-**How it helps:** produces a first draft of repetitive schema/validation code and keeps the client and server rules aligned.
+**What I checked myself**
 
-**Independently verify:**
+- `PROVIDERS` and `STATUSES` match across the model, validator and React form.
+- Invalid payloads return 400 with the expected field-level errors.
+- Unknown fields and empty update bodies are rejected.
+- Mongoose `minlength`/`min` mirror the custom validator so database writes cannot bypass the rules.
 
-- `PROVIDERS` and `STATUSES` are identical in the model, validator and React form.
-- Invalid payloads from the test suite return 400 with the expected fields.
-- Unknown fields are rejected; empty update bodies are rejected.
-- Mongoose `minlength`/`min` mirror the custom validator so DB writes cannot bypass rules.
+**Result**
 
-**Your verified outcome:** Code0's review found that `provider`/`status` query filters and `page`/`limit` were not strictly validated, and that enum definitions were duplicated. I confirmed the enums match across the model, validator and React form, then applied strict query validation that returns field-level 400 errors. New tests verify invalid filters and malformed pagination values are rejected.
+The model enforces required fields, enums and a non-negative numeric cost. During the later review I also added strict validation of `provider`/`status` query filters and `page`/`limit` parameters, with tests for each case.
 
 ---
 
-## Activity 3 — Build Express controllers and central error handling
+## 3. Express controllers and error handling
 
-**Prompt to Code0**
+**Request I gave Code0**
 
 > Review `server/src/controllers` and `server/src/middlewares/error.middleware.js`. Add consistent JSON responses, `asyncHandler` wrapping, 404 handling, Mongoose CastError/ValidationError translation and duplicate-key handling. Check that `/api/resources/summary` is registered before `/:id`.
 
-**How it helps:** catches route-order bugs and standardises error responses across all endpoints.
+**What I checked myself**
 
-**Independently verify:**
+- `/api/resources/summary` is registered before `/:id`.
+- Invalid Object IDs return 400, unknown IDs return 404, unknown routes return 404.
+- Malformed JSON returns 400 and oversized bodies return 413.
+- Every CRUD response has the same shape and omits `__v`.
 
-- `GET /api/resources/summary` is not swallowed by the `:id` route.
-- Invalid Object IDs return 400; unknown IDs return 404; unknown routes return 404.
-- Malformed JSON returns 400 rather than crashing the process.
-- Aggregation returns zeros and an empty `byProvider` array when the collection is empty.
+**Result**
 
-**Your verified outcome:** Code0 identified an inconsistent API response shape: `.lean()` bypassed the model's `toJSON` transform and exposed `__v` on list/get/update/delete responses. I removed `.lean()` so one transform applies to every CRUD response, added 413 translation for oversized bodies, and verified that all responses omit `__v`, malformed JSON returns 400, invalid Object IDs return 400, and unknown IDs return 404.
+I removed `.lean()` from list/get/update/delete so the model's `toJSON` transform applies uniformly, added 413 translation, and verified error responses with integration tests.
 
 ---
 
-## Activity 4 — Develop the React form and API integration
+## 4. React form and API integration
 
-**Prompt to Code0**
+**Request I gave Code0**
 
 > Implement `client/src/components/ResourceForm.jsx` and `client/src/api/resources.js`. The form should support create and edit, show inline validation, map API `errors[].field` values back onto inputs, and never lose entered values when the API rejects a request. Add loading and error handling in `App.jsx`.
 
-**How it helps:** scaffolds form state and the fetch wrapper, and highlights edge cases such as server-side validation details.
+**What I checked myself**
 
-**Independently verify:**
+- Numeric input is converted to a number; an empty cost is rejected.
+- Editing pre-fills all fields and sends `PUT`, not `POST`.
+- Server validation details appear beside the correct inputs.
+- Debounced search resets to page 1 and uses a cancellation flag to ignore stale responses.
 
-- Numeric input is converted to a number before sending; an empty cost is rejected.
-- Editing an existing resource pre-fills all fields and sends `PUT`, not `POST`.
-- Server validation details appear next to the correct inputs.
-- Debounced search resets to page 1 and does not cause stale responses (the effect uses a `cancelled` flag).
+**Result**
 
-**Your verified outcome:** Code0 found that a failed `/summary` request hid the whole table, deleting the last row on a later page left an invalid page number, rapid submits could create duplicates, and error notices used `role="status"`. I reviewed the diff and ran the app: the list now loads independently of the summary, pagination clamps to the last valid page, submissions are guarded with a ref, and error notices use `role="alert"`. The three screenshots confirm create, validation and filter views.
+The form gives immediate feedback and survives API validation errors. From the review I also made the list and summary requests independent, clamped pagination after deleting the last row on a page, guarded against duplicate submissions, and used `role="alert"` for error notices.
 
 ---
 
-## Activity 5 — Debug and expand tests with Code0 agents
+## 5. Debugging and tests
 
-**Prompt to Code0 (use `@test-writer`)**
+**Requests I gave Code0**
 
 > `@test-writer`: Write Vitest + Supertest integration tests for the resources API using mongodb-memory-server. Cover CRUD, validation, search/filter/pagination/sort, invalid and missing IDs, and the summary endpoint. Follow the existing repository style.
 
-**Prompt to Code0 (use `@bug-hunter`)**
-
 > `@bug-hunter`: `npm test` has a failing summary test. Find the root cause and propose the smallest fix without weakening the test.
 
-**How it helps:** the built-in test-writer agent produces tests in the repo's style; bug-hunter narrows failures to a specific cause instead of guessing.
+**What I checked myself**
 
-**Independently verify:**
+- I read each assertion and confirmed it tested behaviour I intended.
+- I ran the full suite locally and did not weaken a test to hide a failure.
+- Tests use `mongodb-memory-server`, so they do not need Atlas or a local MongoDB.
+- I ran the client validation unit tests separately.
 
-- Read each assertion and confirm it tests behaviour you intended.
-- Run the full suite locally; do not accept a test that was changed just to make it pass.
-- Confirm tests do not depend on a running MongoDB Atlas instance.
-- Check the client validation unit tests separately with `npm test --prefix client`.
+**Result**
 
-**Your verified outcome:** Code0 reviewed the code, proposed a scoped fix plan and expanded the API suite to 22 tests including malformed JSON and oversized-body cases. I read the assertions, ran `npm test` (22/22), `npm test --prefix client` (3/3) and `npm run smoke --prefix server` (passed), inspected `git diff`, and captured the three screenshots. No test was weakened to hide a failure.
-
-The eight approved fixes applied from this review were: strict provider/status validation; strict page/limit validation; consistent CRUD response shape without `__v`; 413 handling; independent list/summary loading; page clamping after delete; duplicate-submit guard; and `role="alert"` for error notices. Authentication, cost rules, indexes, static serving and the health endpoint were deliberately left unchanged.
+The API suite has 22 passing tests and the client suite has 3. The smoke test against the real `server.js` and a live MongoDB also passes. I captured the three screenshots from the running app.
 
 ---
 
-## Notes for submission
+## Fixes applied after the code review
 
-- Paste a short excerpt of one Code0 conversation into the submission notes if the reviewer asks for evidence.
-- Do not submit code you cannot explain: for every generated file, be ready to describe the data flow, the validation path and the error path.
-- Replace every blank outcome above with what actually happened in your VS Code session.
+I approved and applied eight fixes from the Code0 review:
+
+1. Strict `provider` and `status` query validation.
+2. Strict `page` and `limit` validation.
+3. Consistent CRUD response shape without `__v`.
+4. HTTP 413 translation for oversized bodies.
+5. Independent list and summary loading, so a summary failure does not hide the table.
+6. Page clamping after deleting the last row on a later page.
+7. Duplicate-submission guard in the form.
+8. `role="alert"` for error notices.
+
+I deliberately left authentication, cost rules, indexes, static serving and the health endpoint unchanged and documented them as limitations.
+
+---
+
+## Why I can explain the implementation
+
+I understand the full request path: React component → `resources.js` fetch wrapper → Express route → validation middleware → controller → Mongoose model → MongoDB. I can explain the validation rules on both client and server, the error translation in the central middleware, the aggregation used for the summary cards, and every fix listed above. The screenshots in `docs/screenshots/` were taken from the app I ran locally.

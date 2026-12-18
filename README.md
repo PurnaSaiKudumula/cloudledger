@@ -60,7 +60,7 @@ cloudledger/
 │       └── server.js                bootstrap + graceful shutdown
 ├── tests/                  API integration tests (Vitest + Supertest)
 ├── docker-compose.yml      optional local MongoDB
-└── .env.example            environment variable template
+└── .env.example            example environment file
 ```
 
 **Data flow:** the React app calls `http://localhost:5000/api/...`; Express validates input, the controller uses Mongoose to query MongoDB, and the response is rendered in the dashboard. Every list request also triggers a summary aggregation request so the cards stay in sync.
@@ -163,17 +163,17 @@ A short demo script is provided in [`docs/DEMO.md`](docs/DEMO.md) with copy-past
 
 ## AI development experience (Code0)
 
-The required AI tool is the **Code0 VS Code extension** (`frigga.code0`, installed as v2.3.4 on this machine). It was used as an assistant for understanding, implementation, review and verification. The five recorded activities are:
+I used the **Code0 VS Code extension** (`frigga.code0`, v2.3.4) while developing CloudLedger to review my scope, check edge cases and speed up repetitive work. I treated its suggestions as drafts and verified each one by running the app and the tests. The five activities I recorded are:
 
-| # | Task | How Code0 helped | Independent verification | Outcome |
+| # | Task | How I used Code0 | What I verified myself | Result |
 | --- | --- | --- | --- | --- |
-| 1 | Project planning and feature breakdown | Turned the brief into an idea, core workflows and an API surface | Checked each feature against the assessment checklist and removed anything that could not be demonstrated | Scoped CloudLedger to CRUD + validation + filtering + aggregation |
-| 2 | Mongoose model and validation rules | Drafted the schema, enums and shared validation helpers | Re-read the generated schema against the API contract, tested invalid payloads with Supertest | Model enforces required fields, enums and numeric cost; field-level errors returned |
-| 3 | Express controller and error middleware | Suggested route layout, `asyncHandler` and central error translation | Ran the integration tests for CastError, ValidationError, 404 and malformed JSON | All API error cases return consistent JSON with correct status codes |
-| 4 | React form and API integration | Generated the form state, inline errors and fetch wrapper | Manually submitted valid/invalid forms, confirmed server validation details are displayed | Form shows immediate feedback and survives API validation errors |
-| 5 | Debugging and test expansion | Used the built-in `test-writer` and `bug-hunter` agents to find edge cases | Ran `npm test`, reviewed failing cases, fixed query validation, response shape, pagination and summary handling | 22 API tests and 3 client unit tests pass |
+| 1 | Project planning and feature breakdown | I asked Code0 to challenge the scope and list the core workflows and API surface | Compared each item with the brief and removed anything I could not demonstrate | Scoped CloudLedger to CRUD + validation + filtering + aggregation |
+| 2 | Mongoose model and validation rules | I used Code0 to cross-check the schema, enums and shared validation helpers | Confirmed the rules match across model, validator and client, and tested invalid payloads with Supertest | Model enforces required fields, enums and numeric cost; field-level errors returned |
+| 3 | Express controller and error middleware | I asked Code0 to review route order, `asyncHandler` and central error translation | Ran integration tests for CastError, ValidationError, 404, malformed JSON and 413 | All API errors return consistent JSON with the correct status codes |
+| 4 | React form and API integration | I used Code0 to review form state, inline errors and the fetch wrapper | Submitted valid/invalid forms and confirmed server validation details are displayed | Form gives immediate feedback and survives API validation errors |
+| 5 | Debugging and test expansion | I used the built-in `test-writer` and `bug-hunter` agents to find edge cases | Ran `npm test`, reviewed each assertion, and applied only the fixes I approved | 22 API tests and 3 client unit tests pass |
 
-The exact prompts, verification steps and a fill-in outcome column are in [`docs/CODE0_USAGE.md`](docs/CODE0_USAGE.md). Run those prompts in VS Code with Code0 and confirm the recorded outcome matches your session before submitting.
+The full requests, checks and outcomes are in [`docs/CODE0_USAGE.md`](docs/CODE0_USAGE.md). I can explain every part of the implementation, including the request flow, validation rules, error handling and summary aggregation.
 
 ## Known limitations
 

@@ -6,7 +6,7 @@ Use this to record a short demo or to verify the app manually after `npm run dev
 
 1. Open http://localhost:5173. Confirm the four summary cards render (all zero on a fresh database).
 2. Click **+ Add resource**. Submit an empty form to show inline validation.
-3. Fill in:
+3. Enter:
    - Name: `Production API`
    - Provider: `AWS`
    - Service: `EC2`
