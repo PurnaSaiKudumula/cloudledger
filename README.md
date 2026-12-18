@@ -17,7 +17,7 @@ Cloud spend is usually spread across provider consoles and ad-hoc spreadsheets. 
 
 - Add, edit and delete resources through a form with inline validation.
 - Search by name, service or region (debounced) and filter by provider/status.
-- Paginated, sortable resource table with status/provider badges.
+- Paginated, filterable resource table with status/provider badges and server-side sorting.
 - Summary cards: total monthly spend, resource count, idle spend and top provider.
 - Loading, empty, error and success states; responsive layout.
 
@@ -58,12 +58,12 @@ cloudledger/
 │       ├── routes/                  /api/resources routes
 │       ├── app.js                   Express app
 │       └── server.js                bootstrap + graceful shutdown
-├── tests/                  API integration tests (Vitest + Supertest)
+│   └── tests/                API integration tests (Vitest + Supertest)
 ├── docker-compose.yml      optional local MongoDB
 └── .env.example            example environment file
 ```
 
-**Data flow:** the React app calls `http://localhost:5000/api/...`; Express validates input, the controller uses Mongoose to query MongoDB, and the response is rendered in the dashboard. Every list request also triggers a summary aggregation request so the cards stay in sync.
+**Data flow:** the React app calls `http://localhost:5000/api/...` (configurable with `VITE_API_URL`); Express validates input, the controller uses Mongoose to query MongoDB, and the response is rendered in the dashboard. The dashboard also requests the global summary after list and CRUD operations so the spend cards stay current.
 
 ### API endpoints
 
@@ -93,16 +93,17 @@ Example payload:
 
 ## Setup and installation
 
-Prerequisites: Node.js 18+ and npm. You also need a MongoDB database — either a free MongoDB Atlas cluster, a local MongoDB instance, or Docker.
+Prerequisites: Node.js 20.19+ and npm. For a persistent database you also need MongoDB — either a free MongoDB Atlas cluster, a local MongoDB instance, or Docker. Zero-config development mode uses an in-memory MongoDB instead.
 
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/PurnaSaiKudumula/cloudledger.git
 cd cloudledger
 npm run install:all
-cp .env.example server/.env
 ```
 
-Edit `server/.env`:
+For zero-config development, do not create `server/.env`; `npm run dev` will start a temporary in-memory MongoDB.
+
+For a persistent database, create `server/.env` and set:
 
 ```env
 MONGODB_URI=mongodb+srv://<user>:<password>@<cluster>/cloudledger?retryWrites=true&w=majority
@@ -136,9 +137,11 @@ npm run dev --prefix client
 Production build:
 
 ```bash
-npm run build     # outputs client/dist
-npm start --prefix server
+npm run build                   # outputs client/dist
+npm start --prefix server       # serves the API; serve client/dist with any static host
 ```
+
+The API does not serve `client/dist` itself; this keeps the Express app focused on API responses.
 
 ## Testing
 
@@ -146,7 +149,7 @@ npm start --prefix server
 npm test              # API integration tests (in-memory MongoDB)
 npm test --prefix client  # form validation unit tests
 npm run test:watch --prefix server
-npm run smoke --prefix server # real server.js + DB smoke test
+npm run smoke --prefix server # real server.js + in-memory MongoDB smoke test
 ```
 
 The API suite covers health, create, validation, filtering, pagination, sorting, get/update/delete, invalid IDs, 404s and the summary aggregation. Tests use `mongodb-memory-server`, so no external database is required.
@@ -155,9 +158,9 @@ The API suite covers health, create, validation, filtering, pagination, sorting,
 
 Screenshots captured from the running app:
 
-1. [`docs/screenshots/dashboard.png`](docs/screenshots/dashboard.png) — summary cards plus resource table.
-2. [`docs/screenshots/add-resource.png`](docs/screenshots/add-resource.png) — the add form with validation errors visible.
-3. [`docs/screenshots/filters.png`](docs/screenshots/filters.png) — filtered view (provider = Azure, status = idle, search = staging).
+1. [`docs/screenshots/dashboard.png`](docs/screenshots/dashboard.png) — populated summary cards and resource table.
+2. [`docs/screenshots/add-resource.png`](docs/screenshots/add-resource.png) — add form with validation messages visible.
+3. [`docs/screenshots/filters.png`](docs/screenshots/filters.png) — filtered table with provider = Azure, status = idle and search = staging.
 
 A short demo script is provided in [`docs/DEMO.md`](docs/DEMO.md) with copy-paste API calls.
 
@@ -169,7 +172,7 @@ I used the **Code0 VS Code extension** (`frigga.code0`, v2.3.4) while developing
 | --- | --- | --- | --- | --- |
 | 1 | Project planning and feature breakdown | I asked Code0 to challenge the scope and list the core workflows and API surface | Compared each item with the brief and removed anything I could not demonstrate | Scoped CloudLedger to CRUD + validation + filtering + aggregation |
 | 2 | Mongoose model and validation rules | I used Code0 to cross-check the schema, enums and shared validation helpers | Confirmed the rules match across model, validator and client, and tested invalid payloads with Supertest | Model enforces required fields, enums and numeric cost; field-level errors returned |
-| 3 | Express controller and error middleware | I asked Code0 to review route order, `asyncHandler` and central error translation | Ran integration tests for CastError, ValidationError, 404, malformed JSON and 413 | All API errors return consistent JSON with the correct status codes |
+| 3 | Express controller and error middleware | I asked Code0 to review route order, `asyncHandler` and central error translation | Ran integration tests for invalid Object IDs, 404, malformed JSON and 413 | API errors return consistent JSON with the correct status codes |
 | 4 | React form and API integration | I used Code0 to review form state, inline errors and the fetch wrapper | Submitted valid/invalid forms and confirmed server validation details are displayed | Form gives immediate feedback and survives API validation errors |
 | 5 | Debugging and test expansion | I used the built-in `test-writer` and `bug-hunter` agents to find edge cases | Ran `npm test`, reviewed each assertion, and applied only the fixes I approved | 22 API tests and 3 client unit tests pass |
 

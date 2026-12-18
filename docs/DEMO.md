@@ -1,10 +1,10 @@
 # Demonstration script
 
-Use this to record a short demo or to verify the app manually after `npm run dev`.
+Use this to verify the app manually after `npm run dev`.
 
 ## UI walkthrough
 
-1. Open http://localhost:5173. Confirm the four summary cards render (all zero on a fresh database).
+1. Open http://localhost:5173. On a fresh database, the spend/count cards show zero values and the top provider card shows “No data yet”.
 2. Click **+ Add resource**. Submit an empty form to show inline validation.
 3. Enter:
    - Name: `Production API`
@@ -43,10 +43,8 @@ curl "http://localhost:5000/api/resources?provider=AWS&status=active&page=1&limi
 curl http://localhost:5000/api/resources/summary
 ```
 
-## Screenshots to capture
+## Included screenshots
 
-Save images into `docs/screenshots/`:
-
-- `dashboard.png` — populated table and summary cards
+- `dashboard.png` — populated summary cards and resource table
 - `add-resource.png` — form with validation messages
 - `filters.png` — filtered view

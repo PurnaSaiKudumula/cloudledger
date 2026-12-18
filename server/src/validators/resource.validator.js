@@ -56,7 +56,7 @@ export function validateResource(payload, { partial = false } = {}) {
   ]) {
     if (has(payload, field) && typeof payload[field] !== 'string') {
       add(field, `${field} must be a string`);
-    } else if (has(payload, field) && payload[field].length > max) {
+    } else if (has(payload, field) && payload[field].trim().length > max) {
       add(field, `${field} cannot exceed ${max} characters`);
     }
   }

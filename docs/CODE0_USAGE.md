@@ -54,7 +54,7 @@ The model enforces required fields, enums and a non-negative numeric cost. Durin
 - `/api/resources/summary` is registered before `/:id`.
 - Invalid Object IDs return 400, unknown IDs return 404, unknown routes return 404.
 - Malformed JSON returns 400 and oversized bodies return 413.
-- Every CRUD response has the same shape and omits `__v`.
+- CRUD success responses include `{ success, data }` and omit `__v`.
 
 **Result**
 
@@ -98,7 +98,7 @@ The form gives immediate feedback and survives API validation errors. From the r
 
 **Result**
 
-The API suite has 22 passing tests and the client suite has 3. The smoke test against the real `server.js` and a live MongoDB also passes. I captured the three screenshots from the running app.
+The API suite has 22 passing tests and the client suite has 3. The smoke test against the real `server.js` and an in-memory MongoDB also passes. I captured the three screenshots from the running app.
 
 ---
 
@@ -115,7 +115,7 @@ I approved and applied eight fixes from the Code0 review:
 7. Duplicate-submission guard in the form.
 8. `role="alert"` for error notices.
 
-I deliberately left authentication, cost rules, indexes, static serving and the health endpoint unchanged and documented them as limitations.
+I deliberately left authentication, currency conversion, soft delete, cursor pagination and client-side sorting out of scope and documented them as limitations. The API includes a health endpoint and a basic name index.
 
 ---
 

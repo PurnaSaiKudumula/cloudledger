@@ -179,7 +179,7 @@ export default function App() {
       </main>
 
       <footer className="app-footer">
-        CloudLedger · MERN assessment project · Data is stored in MongoDB
+        CloudLedger · Cloud resource and spend tracking · Data is stored in MongoDB
       </footer>
     </div>
   );

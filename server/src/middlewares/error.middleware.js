@@ -22,7 +22,6 @@ const formatMongooseErrors = (error) => {
   return null;
 };
 
-// eslint-disable-next-line no-unused-vars
 export function errorHandler(error, _req, res, _next) {
   if (error instanceof SyntaxError && 'body' in error) {
     return res.status(400).json({ success: false, message: 'Malformed JSON body' });

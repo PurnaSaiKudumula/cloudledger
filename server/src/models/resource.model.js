@@ -47,12 +47,13 @@ const resourceSchema = new mongoose.Schema(
       default: '',
     },
   },
-  { timestamps: true, toJSON: { virtuals: false } },
+  { timestamps: true },
 );
 
 resourceSchema.index({ name: 1 });
 
 resourceSchema.set('toJSON', {
+  virtuals: false,
   transform(_doc, ret) {
     delete ret.__v;
     return ret;

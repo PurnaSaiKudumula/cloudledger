@@ -56,8 +56,23 @@ try {
   const { data } = await created.json();
   assert(Boolean(data._id), 'create should return an id');
 
+  const listed = await (await fetch(`${BASE}/resources`)).json();
+  assert(listed.data.some((item) => item._id === data._id), 'list should include the created resource');
+
+  const updated = await fetch(`${BASE}/resources/${data._id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ monthlyCost: 45 }),
+  });
+  assert(updated.status === 200, 'update should return 200');
+  const { data: updatedData } = await updated.json();
+  assert(updatedData.monthlyCost === 45, 'update should return the new cost');
+
+  const fetched = await fetch(`${BASE}/resources/${data._id}`);
+  assert(fetched.status === 200, 'get by id should return 200');
+
   const summary = await (await fetch(`${BASE}/resources/summary`)).json();
-  assert(summary.data.totalMonthlyCost === 42, 'summary should total the created cost');
+  assert(summary.data.totalMonthlyCost === 45, 'summary should total the updated cost');
 
   const invalid = await fetch(`${BASE}/resources`, {
     method: 'POST',
