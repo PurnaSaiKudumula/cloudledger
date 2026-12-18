@@ -159,7 +159,7 @@ Screenshots captured from the running app:
 2. [`docs/screenshots/add-resource.png`](docs/screenshots/add-resource.png) — the add form with validation errors visible.
 3. [`docs/screenshots/filters.png`](docs/screenshots/filters.png) — filtered view (provider = Azure, status = idle, search = staging).
 
-A short demo script is provided in [`docs/DEMO.md`](docs/DEMO.md) with copy-paste API calls. A screen recording or GIF can be added to `docs/screenshots/` as an extra demonstration artifact.
+A short demo script is provided in [`docs/DEMO.md`](docs/DEMO.md) with copy-paste API calls.
 
 ## AI development experience (Code0)
 
@@ -182,4 +182,3 @@ The full requests, checks and outcomes are in [`docs/CODE0_USAGE.md`](docs/CODE0
 - Pagination is offset-based; very large datasets would benefit from cursor pagination.
 - Deletes are permanent (no soft delete/undo).
 - The frontend assumes the API is on `localhost:5000` unless `VITE_API_URL` is set.
-- Screenshots/demo media must be captured from your own running instance (see above).
