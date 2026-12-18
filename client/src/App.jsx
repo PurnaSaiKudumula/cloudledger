@@ -106,7 +106,7 @@ export default function App() {
     <div className="app-shell">
       <header className="app-header">
         <div>
-          <span className="eyebrow">FinOps toolkit</span>
+          <span className="eyebrow">Cloud cost tracker</span>
           <h1>CloudLedger</h1>
           <p>Keep cloud resources and their monthly spend in one place.</p>
         </div>
